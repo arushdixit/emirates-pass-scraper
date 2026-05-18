@@ -391,6 +391,7 @@ function buildUI() {
   });
 
   // Area dropdown — show cleaned-up area name, grouped by city
+  // City-level options use "city:CityName" as value to match all areas in that city
   const sel = document.getElementById("area-filter");
   const areasByCity = {};
   [...areas].sort().forEach(a => {
@@ -403,6 +404,12 @@ function buildUI() {
   Object.entries(areasByCity).sort().forEach(([city, items]) => {
     const grp = document.createElement("optgroup");
     grp.label = city;
+    // Add a city-wide option first
+    const cityOpt = document.createElement("option");
+    cityOpt.value = `city:${city}`;
+    cityOpt.textContent = `All ${city}`;
+    cityOpt.style.fontWeight = "bold";
+    grp.appendChild(cityOpt);
     items.forEach(({ raw, label }) => {
       const opt = document.createElement("option");
       opt.value = raw;
@@ -440,7 +447,14 @@ function applyFilters() {
 
   filtered = allOffers.filter(o => {
     if (activeCategory !== "All" && o.category !== activeCategory) return false;
-    if (area && o.location !== area) return false;
+    if (area) {
+      if (area.startsWith("city:")) {
+        const city = area.slice(5);
+        if (!o.location || !o.location.startsWith(city + ", ")) return false;
+      } else {
+        if (o.location !== area) return false;
+      }
+    }
     if (q) {
       const haystack = [o.brand, o.title, o.discount, o.location, o.category].join(" ").toLowerCase();
       if (!haystack.includes(q)) return false;
