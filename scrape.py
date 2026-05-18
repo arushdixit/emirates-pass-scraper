@@ -143,6 +143,14 @@ def save_results(offers):
             writer.writerows(offers)
         print(f"  → CSV:  {csv_path}")
 
+    # Also write to data/offers.json for Vercel deployment
+    data_dir = os.path.join(os.path.dirname(os.path.abspath(__file__)), "data")
+    os.makedirs(data_dir, exist_ok=True)
+    vercel_path = os.path.join(data_dir, "offers.json")
+    with open(vercel_path, "w", encoding="utf-8") as f:
+        json.dump(offers, f, indent=2, ensure_ascii=False)
+    print(f"  → Vercel data: {vercel_path}")
+
 
 def scrape(headless=True):
     all_offers = []

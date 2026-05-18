@@ -1,0 +1,6 @@
+{
+  "rewrites": [
+    { "source": "/api/offers", "destination": "/api/offers" }
+  ],
+  "outputDirectory": "."
+}
