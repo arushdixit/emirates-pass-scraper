@@ -1,6 +1,10 @@
 {
-  "rewrites": [
-    { "source": "/api/offers", "destination": "/api/offers" }
+  "builds": [
+    { "src": "api/offers.py", "use": "@vercel/python" },
+    { "src": "index.html", "use": "@vercel/static" }
   ],
-  "outputDirectory": "."
+  "routes": [
+    { "src": "/api/offers", "dest": "api/offers.py" },
+    { "src": "/(.*)", "dest": "index.html" }
+  ]
 }
