@@ -1,0 +1,539 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>My Emirates Pass — Offers Explorer</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+<style>
+  :root {
+    --red: #d71a21;
+    --red-dark: #b01018;
+    --gold: #c6a962;
+    --bg: #f5f5f5;
+    --card-bg: #fff;
+    --text: #222;
+    --text-muted: #666;
+    --radius: 10px;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+  }
+
+  /* ── Header ── */
+  header {
+    background: linear-gradient(135deg, var(--red) 0%, var(--red-dark) 100%);
+    color: #fff;
+    padding: 24px 32px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+  header h1 { font-size: 1.5rem; font-weight: 700; }
+  header h1 span { color: var(--gold); }
+  .stats { font-size: 0.9rem; opacity: 0.9; }
+
+  /* ── Toolbar ── */
+  .toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    padding: 16px 32px;
+    background: #fff;
+    border-bottom: 1px solid #e0e0e0;
+    align-items: center;
+  }
+  .toolbar input[type="text"] {
+    flex: 1;
+    min-width: 200px;
+    padding: 10px 14px;
+    border: 1px solid #ccc;
+    border-radius: 6px;
+    font-size: 0.95rem;
+  }
+  .toolbar input[type="text"]:focus { outline: none; border-color: var(--red); }
+  .toolbar select {
+    padding: 10px 14px;
+    border: 1px solid #ccc;
+    border-radius: 6px;
+    font-size: 0.95rem;
+    background: #fff;
+    cursor: pointer;
+  }
+
+  /* ── View Toggle ── */
+  .view-toggle {
+    display: flex;
+    border: 1px solid #ccc;
+    border-radius: 6px;
+    overflow: hidden;
+  }
+  .view-toggle button {
+    padding: 10px 16px;
+    border: none;
+    background: #fff;
+    cursor: pointer;
+    font-size: 0.9rem;
+    transition: all .15s;
+  }
+  .view-toggle button.active {
+    background: var(--red);
+    color: #fff;
+  }
+  .view-toggle button:not(.active):hover { background: #f0f0f0; }
+
+  /* ── Category Pills ── */
+  .categories {
+    display: flex;
+    gap: 8px;
+    padding: 0 32px 12px;
+    background: #fff;
+    border-bottom: 1px solid #e0e0e0;
+    overflow-x: auto;
+  }
+  .cat-pill {
+    padding: 6px 16px;
+    border-radius: 20px;
+    border: 1px solid #ddd;
+    background: #fff;
+    cursor: pointer;
+    font-size: 0.85rem;
+    white-space: nowrap;
+    transition: all .15s;
+  }
+  .cat-pill:hover { border-color: var(--red); color: var(--red); }
+  .cat-pill.active {
+    background: var(--red);
+    color: #fff;
+    border-color: var(--red);
+  }
+  .cat-pill .count {
+    display: inline-block;
+    background: rgba(0,0,0,0.1);
+    border-radius: 10px;
+    padding: 1px 7px;
+    font-size: 0.75rem;
+    margin-left: 4px;
+  }
+  .cat-pill.active .count { background: rgba(255,255,255,0.3); }
+
+  /* ── Grid ── */
+  .grid-container { padding: 24px 32px; }
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+    gap: 20px;
+  }
+  .card {
+    background: var(--card-bg);
+    border-radius: var(--radius);
+    overflow: hidden;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+    transition: transform .15s, box-shadow .15s;
+    display: flex;
+    flex-direction: column;
+  }
+  .card:hover { transform: translateY(-3px); box-shadow: 0 6px 20px rgba(0,0,0,0.12); }
+  .card-img {
+    width: 100%;
+    height: 180px;
+    background-size: cover;
+    background-position: center;
+    background-color: #e8e8e8;
+    position: relative;
+  }
+  .card-img .badge {
+    position: absolute;
+    top: 12px;
+    left: 12px;
+    background: var(--red);
+    color: #fff;
+    padding: 4px 10px;
+    border-radius: 4px;
+    font-size: 0.75rem;
+    font-weight: 600;
+  }
+  .card-body { padding: 16px; flex: 1; display: flex; flex-direction: column; }
+  .card-body .brand { font-size: 0.78rem; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 4px; }
+  .card-body h3 { font-size: 1.05rem; margin-bottom: 8px; line-height: 1.3; }
+  .card-body .discount {
+    font-size: 0.88rem;
+    color: var(--red);
+    font-weight: 600;
+    margin-bottom: 8px;
+    line-height: 1.4;
+  }
+  .card-body .location {
+    font-size: 0.82rem;
+    color: var(--text-muted);
+    margin-top: auto;
+    padding-top: 8px;
+  }
+  .card-body .location::before { content: "📍 "; }
+  .card-footer {
+    padding: 0 16px 16px;
+  }
+  .card-footer a {
+    display: inline-block;
+    padding: 6px 14px;
+    border: 1px solid var(--red);
+    color: var(--red);
+    border-radius: 5px;
+    text-decoration: none;
+    font-size: 0.82rem;
+    transition: all .15s;
+  }
+  .card-footer a:hover { background: var(--red); color: #fff; }
+
+  /* ── Map ── */
+  #map-container { display: none; padding: 24px 32px; }
+  #map { height: 70vh; border-radius: var(--radius); box-shadow: 0 2px 8px rgba(0,0,0,0.08); }
+
+  /* ── Empty state ── */
+  .empty-state {
+    text-align: center;
+    padding: 80px 20px;
+    color: var(--text-muted);
+  }
+  .empty-state h2 { font-size: 1.3rem; margin-bottom: 8px; }
+
+  /* ── Loading ── */
+  .loading {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 80px;
+    font-size: 1.1rem;
+    color: var(--text-muted);
+  }
+  .spinner {
+    width: 24px; height: 24px;
+    border: 3px solid #eee;
+    border-top-color: var(--red);
+    border-radius: 50%;
+    animation: spin .6s linear infinite;
+    margin-right: 12px;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* ── Responsive ── */
+  @media (max-width: 640px) {
+    header, .toolbar, .categories, .grid-container, #map-container { padding-left: 16px; padding-right: 16px; }
+    .grid { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div>
+    <h1>My <span>Emirates</span> Pass — Offers Explorer</h1>
+  </div>
+  <div class="stats" id="stats">Loading…</div>
+</header>
+
+<div class="toolbar">
+  <input type="text" id="search" placeholder="Search offers, brands, locations…">
+  <select id="area-filter">
+    <option value="">All Areas</option>
+  </select>
+  <div class="view-toggle">
+    <button class="active" data-view="grid">🃏 Grid</button>
+    <button data-view="map">🗺️ Map</button>
+  </div>
+</div>
+
+<div class="categories" id="categories"></div>
+
+<div class="grid-container" id="grid-container">
+  <div class="loading"><div class="spinner"></div> Loading offers…</div>
+</div>
+
+<div id="map-container">
+  <div id="map"></div>
+</div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+// ── Geocoding lookup for UAE areas ──
+const GEO = {
+  "Abu Dhabi, Abu Dhabi":           [24.4539, 54.3773],
+  "Abu Dhabi, Al Ain":              [24.2075, 55.7447],
+  "Ajman, Ajman":                   [25.4052, 55.5136],
+  "Dubai, Al Barsha":               [25.1134, 55.1995],
+  "Dubai, Al Garhoud":              [25.2380, 55.3480],
+  "Dubai, Al Jaddaf":               [25.2170, 55.3310],
+  "Dubai, Al Khawaneej":            [25.2810, 55.4140],
+  "Dubai, Al Qouz":                 [25.1460, 55.2230],
+  "Dubai, Al Qusais":               [25.2750, 55.3810],
+  "Dubai, Al Wasl":                 [25.2020, 55.2560],
+  "Dubai, Bluewaters":              [25.0790, 55.1280],
+  "Dubai, Bur Dubai":               [25.2542, 55.2965],
+  "Dubai, Business Bay":            [25.1850, 55.2710],
+  "Dubai, City Walk":               [25.2090, 55.2640],
+  "Dubai, Creek Harbour":           [25.2050, 55.3400],
+  "Dubai, Creek Park":              [25.2380, 55.3350],
+  "Dubai, DIFC":                    [25.2100, 55.2790],
+  "Dubai, Damac Hills":             [25.0430, 55.2420],
+  "Dubai, Deira":                   [25.2700, 55.3100],
+  "Dubai, Downtown":                [25.1972, 55.2744],
+  "Dubai, Dubai":                   [25.2048, 55.2708],
+  "Dubai, Dubai Airport":           [25.2532, 55.3657],
+  "Dubai, Dubai Creek":             [25.2530, 55.3250],
+  "Dubai, Dubai Festival City":     [25.2240, 55.3540],
+  "Dubai, Dubai Harbour":           [25.0890, 55.1470],
+  "Dubai, Dubai Hills":             [25.1060, 55.2380],
+  "Dubai, Dubai Marina":            [25.0805, 55.1403],
+  "Dubai, Dubai Media City":        [25.0920, 55.1550],
+  "Dubai, Dubai South":             [24.9290, 55.1650],
+  "Dubai, Expo City":               [24.9600, 55.1530],
+  "Dubai, Green Community":         [25.0030, 55.1760],
+  "Dubai, Hatta Oman Road":         [24.8050, 56.1170],
+  "Dubai, Healthcare City":         [25.2280, 55.3220],
+  "Dubai, ICD Brookfield Place":    [25.2130, 55.2820],
+  "Dubai, Jebel Ali":               [25.0200, 55.1030],
+  "Dubai, Jumeirah":                [25.2110, 55.2560],
+  "Dubai, Jumeirah Beach Residence":[25.0800, 55.1340],
+  "Dubai, Jumeirah Lakes Towers":   [25.0750, 55.1440],
+  "Dubai, Jumeirah Village Circle": [25.0600, 55.2090],
+  "Dubai, La Mer":                  [25.2350, 55.2620],
+  "Dubai, Mankhool":                [25.2440, 55.2900],
+  "Dubai, Mirdif":                  [25.2190, 55.4180],
+  "Dubai, Mushrif":                 [25.2380, 55.4100],
+  "Dubai, Nad al Sheba":            [25.1590, 55.3120],
+  "Dubai, Oud Metha":               [25.2350, 55.3110],
+  "Dubai, Palm Jumeirah":           [25.1124, 55.1390],
+  "Dubai, Pearl Jumeirah":          [25.1670, 55.2010],
+  "Dubai, Satwa":                   [25.2240, 55.2700],
+  "Dubai, Sheikh Zayed Road":       [25.1870, 55.2620],
+  "Dubai, Silicon Oasis":           [25.1250, 55.3780],
+  "Dubai, The World Islands":       [25.2250, 55.1670],
+  "Dubai, Trade Centre":            [25.2290, 55.2860],
+  "Dubai, Wafi City":               [25.2280, 55.3180],
+  "Fujairah, Fujairah":             [25.1288, 56.3264],
+  "Ras Al Khaimah, Ras Al Khaimah": [25.7895, 55.9432],
+  "Sharjah, Sharjah":               [25.3463, 55.4209],
+  "United Arab Emirates, All Emirates": [25.2048, 55.2708],
+};
+const DEFAULT_CENTER = [25.18, 55.26]; // Dubai center
+
+// ── App State ──
+let allOffers = [];
+let filtered = [];
+let activeCategory = "All";
+let currentView = "grid";
+let map = null;
+let markers = null;
+
+// ── Init ──
+async function init() {
+  const res = await fetch("/api/offers");
+  allOffers = await res.json();
+  buildUI();
+  applyFilters();
+}
+
+function buildUI() {
+  // Stats
+  const cats = {};
+  const areas = new Set();
+  allOffers.forEach(o => {
+    cats[o.category] = (cats[o.category] || 0) + 1;
+    if (o.location) areas.add(o.location);
+  });
+  document.getElementById("stats").textContent = `${allOffers.length} offers across ${Object.keys(cats).length} categories`;
+
+  // Category pills
+  const catContainer = document.getElementById("categories");
+  catContainer.innerHTML = "";
+  const allPill = pill("All", allOffers.length, true);
+  catContainer.appendChild(allPill);
+  Object.entries(cats).forEach(([name, count]) => {
+    catContainer.appendChild(pill(name, count, false));
+  });
+
+  // Area dropdown
+  const sel = document.getElementById("area-filter");
+  [...areas].sort().forEach(a => {
+    const opt = document.createElement("option");
+    opt.value = a;
+    opt.textContent = a;
+    sel.appendChild(opt);
+  });
+
+  // Events
+  document.getElementById("search").addEventListener("input", applyFilters);
+  sel.addEventListener("change", applyFilters);
+  document.querySelectorAll(".view-toggle button").forEach(btn => {
+    btn.addEventListener("click", () => switchView(btn.dataset.view));
+  });
+}
+
+function pill(name, count, active) {
+  const el = document.createElement("button");
+  el.className = "cat-pill" + (active ? " active" : "");
+  el.innerHTML = `${name} <span class="count">${count}</span>`;
+  el.addEventListener("click", () => {
+    document.querySelectorAll(".cat-pill").forEach(p => p.classList.remove("active"));
+    el.classList.add("active");
+    activeCategory = name;
+    applyFilters();
+  });
+  return el;
+}
+
+// ── Filtering ──
+function applyFilters() {
+  const q = document.getElementById("search").value.toLowerCase();
+  const area = document.getElementById("area-filter").value;
+
+  filtered = allOffers.filter(o => {
+    if (activeCategory !== "All" && o.category !== activeCategory) return false;
+    if (area && o.location !== area) return false;
+    if (q) {
+      const haystack = [o.brand, o.title, o.discount, o.location, o.category].join(" ").toLowerCase();
+      if (!haystack.includes(q)) return false;
+    }
+    return true;
+  });
+
+  renderGrid();
+  if (map) renderMap();
+}
+
+// ── Grid ──
+function renderGrid() {
+  const container = document.getElementById("grid-container");
+  if (filtered.length === 0) {
+    container.innerHTML = `<div class="empty-state"><h2>No offers found</h2><p>Try adjusting your search or filters.</p></div>`;
+    return;
+  }
+
+  // Extract a short discount summary (first sentence or percentage)
+  const shortDiscount = (text) => {
+    if (!text) return "";
+    const dot = text.indexOf(".");
+    return dot > 0 ? text.substring(0, dot + 1) : text;
+  };
+
+  container.innerHTML = `<div class="grid">${filtered.map(o => `
+    <div class="card">
+      <div class="card-img" style="background-image:url('${o.image_url || ""}')">
+        <span class="badge">${o.category}</span>
+      </div>
+      <div class="card-body">
+        <div class="brand">${esc(o.brand || "")}</div>
+        <h3>${esc(o.title || "")}</h3>
+        <div class="discount">${esc(shortDiscount(o.discount))}</div>
+        ${o.location ? `<div class="location">${esc(o.location)}</div>` : ""}
+      </div>
+      ${o.link ? `<div class="card-footer"><a href="${esc(o.link)}" target="_blank" rel="noopener">Visit ↗</a></div>` : ""}
+    </div>
+  `).join("")}</div>`;
+}
+
+// ── Map ──
+function initMap() {
+  if (map) return;
+  map = L.map("map").setView(DEFAULT_CENTER, 11);
+  L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+    attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
+    maxZoom: 18,
+  }).addTo(map);
+  markers = L.layerGroup().addTo(map);
+}
+
+function renderMap() {
+  if (!map) return;
+  markers.clearLayers();
+
+  // Group offers by location for clustering
+  const groups = {};
+  filtered.forEach(o => {
+    const loc = o.location || "Unknown";
+    if (!groups[loc]) groups[loc] = [];
+    groups[loc].push(o);
+  });
+
+  const bounds = [];
+  Object.entries(groups).forEach(([loc, offers]) => {
+    const coords = GEO[loc];
+    if (!coords) return;
+
+    // Add slight jitter so overlapping markers separate
+    const jlat = coords[0] + (Math.random() - 0.5) * 0.002;
+    const jlng = coords[1] + (Math.random() - 0.5) * 0.002;
+
+    const marker = L.circleMarker([jlat, jlng], {
+      radius: Math.min(6 + offers.length * 0.5, 20),
+      fillColor: "#d71a21",
+      color: "#fff",
+      weight: 2,
+      fillOpacity: 0.85,
+    });
+
+    const popupHtml = `
+      <div style="max-height:200px;overflow-y:auto;min-width:200px">
+        <strong style="font-size:0.9rem">${esc(loc)}</strong>
+        <span style="color:#888;font-size:0.8rem"> — ${offers.length} offer${offers.length > 1 ? "s" : ""}</span>
+        <hr style="margin:6px 0;border:none;border-top:1px solid #eee">
+        ${offers.slice(0, 10).map(o => `
+          <div style="margin-bottom:6px;font-size:0.82rem">
+            <strong>${esc(o.title || o.brand || "")}</strong><br>
+            <span style="color:#d71a21">${esc(shortDiscount(o.discount))}</span>
+          </div>
+        `).join("")}
+        ${offers.length > 10 ? `<div style="color:#888;font-size:0.8rem">+${offers.length - 10} more…</div>` : ""}
+      </div>
+    `;
+    marker.bindPopup(popupHtml);
+    markers.addLayer(marker);
+    bounds.push([jlat, jlng]);
+  });
+
+  if (bounds.length > 0) {
+    map.fitBounds(bounds, { padding: [40, 40] });
+  }
+}
+
+function shortDiscount(text) {
+  if (!text) return "";
+  const dot = text.indexOf(".");
+  return dot > 0 ? text.substring(0, dot + 1) : text;
+}
+
+// ── View Switch ──
+function switchView(view) {
+  currentView = view;
+  document.querySelectorAll(".view-toggle button").forEach(b => b.classList.toggle("active", b.dataset.view === view));
+  document.getElementById("grid-container").style.display = view === "grid" ? "block" : "none";
+  document.getElementById("map-container").style.display = view === "map" ? "block" : "none";
+
+  if (view === "map") {
+    initMap();
+    // Leaflet needs a tick to calculate container size
+    setTimeout(() => {
+      map.invalidateSize();
+      renderMap();
+    }, 100);
+  }
+}
+
+// ── Util ──
+function esc(str) {
+  const d = document.createElement("div");
+  d.textContent = str;
+  return d.innerHTML;
+}
+
+init();
+</script>
+</body>
+</html>
